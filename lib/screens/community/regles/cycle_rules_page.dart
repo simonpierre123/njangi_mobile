@@ -53,6 +53,9 @@ class _CycleRulesPageState extends State<CycleRulesPage> {
     'module_pret_actif',
     'validation_pret_colectif',
     'montant_max_pret',
+    'seuil_interet_pret',
+    'taux_interet_pret_inferieur',
+    'taux_interet_pret_superieur',
     'duree_max_pret',
     'nombre_max_pret_simultane',
     'anciennete_min_pret_mois',
@@ -84,6 +87,9 @@ class _CycleRulesPageState extends State<CycleRulesPage> {
     'montant_cotisation',
     'devise',
     'montant_max_pret',
+    'seuil_interet_pret',
+    'taux_interet_pret_inferieur',
+    'taux_interet_pret_superieur',
     'duree_max_pret',
     'nombre_max_pret_simultane',
     'anciennete_min_pret_mois',
@@ -203,6 +209,9 @@ class _CycleRulesPageState extends State<CycleRulesPage> {
       'montant_cotisation': cycle.contributionAmount,
       'devise': cycle.currency,
       'montant_max_pret': cycle.maxLoanAmount,
+      'seuil_interet_pret': cycle.loanInterestThreshold,
+      'taux_interet_pret_inferieur': cycle.loanInterestRateBelow,
+      'taux_interet_pret_superieur': cycle.loanInterestRateAtOrAbove,
       'duree_max_pret': cycle.maxLoanDuration,
       'nombre_max_pret_simultane': cycle.maxSimultaneousLoans,
       'anciennete_min_pret_mois': cycle.minLoanSeniorityMonths,
@@ -275,6 +284,9 @@ class _CycleRulesPageState extends State<CycleRulesPage> {
     return index < 0 ? null : index + 1;
   }
 
+  int? _parseAmount(String value) =>
+      int.tryParse(value.replaceAll(RegExp(r'[^0-9]'), ''));
+
   bool get _usesWeekdaySchedule =>
       _frequency == ContributionFrequency.hebdomadaire ||
       _frequency == ContributionFrequency.bimensuelle ||
@@ -301,6 +313,27 @@ class _CycleRulesPageState extends State<CycleRulesPage> {
                   0)) {
         return AppLocalizations.t('cycle_penalty_amount_required');
       }
+      if (_toggles['module_pret_actif'] == true) {
+        final threshold = _parseAmount(
+          _controllers['seuil_interet_pret']!.text,
+        );
+        final rateBelow = double.tryParse(
+          _controllers['taux_interet_pret_inferieur']!.text.trim(),
+        );
+        final rateAtOrAbove = double.tryParse(
+          _controllers['taux_interet_pret_superieur']!.text.trim(),
+        );
+        if (threshold == null ||
+            threshold < 1 ||
+            rateBelow == null ||
+            rateBelow < 0 ||
+            rateBelow > 100 ||
+            rateAtOrAbove == null ||
+            rateAtOrAbove < 0 ||
+            rateAtOrAbove > 100) {
+          return AppLocalizations.t('loan_interest_rules_invalid');
+        }
+      }
       return null;
     }
     if (_toggles['tontine_active'] == true) {
@@ -326,8 +359,25 @@ class _CycleRulesPageState extends State<CycleRulesPage> {
       final minimumSeniority = int.tryParse(
         _controllers['anciennete_min_pret_mois']!.text.trim(),
       );
+      final threshold = _parseAmount(_controllers['seuil_interet_pret']!.text);
+      final rateBelow = double.tryParse(
+        _controllers['taux_interet_pret_inferieur']!.text.trim(),
+      );
+      final rateAtOrAbove = double.tryParse(
+        _controllers['taux_interet_pret_superieur']!.text.trim(),
+      );
       if (minimumSeniority == null || minimumSeniority < 0) {
         return AppLocalizations.t('min_loan_seniority_invalid');
+      }
+      if (threshold == null ||
+          threshold < 1 ||
+          rateBelow == null ||
+          rateBelow < 0 ||
+          rateBelow > 100 ||
+          rateAtOrAbove == null ||
+          rateAtOrAbove < 0 ||
+          rateAtOrAbove > 100) {
+        return AppLocalizations.t('loan_interest_rules_invalid');
       }
     }
     if (_toggles['epargne_active'] == true &&
@@ -430,6 +480,15 @@ class _CycleRulesPageState extends State<CycleRulesPage> {
       _booleanLabel(cycle.collectiveLoanValidation == '1'),
     ),
     MapEntry('montant_max_pret', cycle.maxLoanAmount?.toString() ?? '—'),
+    MapEntry(
+      'seuil_interet_pret',
+      cycle.loanInterestThreshold?.toString() ?? '—',
+    ),
+    MapEntry('taux_interet_pret_inferieur', '${cycle.loanInterestRateBelow}%'),
+    MapEntry(
+      'taux_interet_pret_superieur',
+      '${cycle.loanInterestRateAtOrAbove}%',
+    ),
     MapEntry('duree_max_pret', cycle.maxLoanDuration?.toString() ?? '—'),
     MapEntry(
       'nombre_max_pret_simultane',
@@ -518,6 +577,22 @@ class _CycleRulesPageState extends State<CycleRulesPage> {
           loansActive
               ? int.tryParse(_controllers['montant_max_pret']!.text)
               : null,
+      'seuil_interet_pret':
+          loansActive
+              ? _parseAmount(_controllers['seuil_interet_pret']!.text)
+              : null,
+      'taux_interet_pret_inferieur':
+          loansActive
+              ? double.tryParse(
+                _controllers['taux_interet_pret_inferieur']!.text.trim(),
+              )
+              : null,
+      'taux_interet_pret_superieur':
+          loansActive
+              ? double.tryParse(
+                _controllers['taux_interet_pret_superieur']!.text.trim(),
+              )
+              : null,
       'duree_max_pret':
           loansActive
               ? int.tryParse(_controllers['duree_max_pret']!.text)
@@ -583,6 +658,9 @@ class _CycleRulesPageState extends State<CycleRulesPage> {
       'montant_cotisation': cycle.contributionAmount,
       'devise': cycle.currency,
       'montant_max_pret': cycle.maxLoanAmount,
+      'seuil_interet_pret': cycle.loanInterestThreshold,
+      'taux_interet_pret_inferieur': cycle.loanInterestRateBelow,
+      'taux_interet_pret_superieur': cycle.loanInterestRateAtOrAbove,
       'duree_max_pret': cycle.maxLoanDuration,
       'nombre_max_pret_simultane': cycle.maxSimultaneousLoans,
       'anciennete_min_pret_mois': cycle.minLoanSeniorityMonths,
@@ -620,6 +698,9 @@ class _CycleRulesPageState extends State<CycleRulesPage> {
         'montant_penalite_retard',
         'montant_penalite_indiscipline',
         'mode_penalite_indiscipline',
+        'seuil_interet_pret',
+        'taux_interet_pret_inferieur',
+        'taux_interet_pret_superieur',
       };
       return Map.fromEntries(
         values.entries
@@ -1162,6 +1243,43 @@ class _CycleRulesPageState extends State<CycleRulesPage> {
                     AppTextField(
                       label:
                           AppLocalizations.t(
+                            'loan_interest_threshold_label',
+                          ).toUpperCase(),
+                      hint: '500000',
+                      controller: _controllers['seuil_interet_pret'],
+                      keyboardType: TextInputType.number,
+                      suffixText: 'FCFA',
+                    ),
+                    SizedBox(height: AppDimensions.spaceMd.h),
+                    AppTextField(
+                      label:
+                          AppLocalizations.t(
+                            'loan_interest_rate_below_label',
+                          ).toUpperCase(),
+                      hint: '5',
+                      controller: _controllers['taux_interet_pret_inferieur'],
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      suffixText: '%',
+                    ),
+                    SizedBox(height: AppDimensions.spaceMd.h),
+                    AppTextField(
+                      label:
+                          AppLocalizations.t(
+                            'loan_interest_rate_at_or_above_label',
+                          ).toUpperCase(),
+                      hint: '10',
+                      controller: _controllers['taux_interet_pret_superieur'],
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      suffixText: '%',
+                    ),
+                    SizedBox(height: AppDimensions.spaceMd.h),
+                    AppTextField(
+                      label:
+                          AppLocalizations.t(
                             'max_loan_duration_label',
                           ).toUpperCase(),
                       hint: '6',
@@ -1186,8 +1304,7 @@ class _CycleRulesPageState extends State<CycleRulesPage> {
                             'min_loan_seniority_label',
                           ).toUpperCase(),
                       hint: '0',
-                      controller:
-                          _controllers['anciennete_min_pret_mois'],
+                      controller: _controllers['anciennete_min_pret_mois'],
                       keyboardType: TextInputType.number,
                       suffixText: AppLocalizations.t('duration_suffix_months'),
                     ),

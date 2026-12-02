@@ -47,11 +47,13 @@ class CommunityBeneficiaryMockDatasource {
       name: 'Thomas L.',
       cycleLabel: 'Cycle 7/12',
       amount: '600 000 FCFA',
+      status: 'PAYE',
     ),
     PayoutHistoryEntry(
       name: 'Sophie M.',
       cycleLabel: 'Cycle 6/12',
       amount: '600 000 FCFA',
+      status: 'PAYE',
     ),
   ];
 }

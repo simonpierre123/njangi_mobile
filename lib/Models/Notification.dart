@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:njangi/localization/app_localizations.dart';
 
 class Notification {
   const Notification({
@@ -48,6 +49,22 @@ class Notification {
       payload?['action']?.toString().startsWith('CYCLE_RULE') ?? false;
 
   bool get isActionable => isInvitation || isCycleRuleNotification;
+
+  String get localizedTitle {
+    final key = payload?['i18n_title_key']?.toString();
+    if (key == null || key.isEmpty) return title;
+    final args =
+        (payload?['i18n_title_args'] as List?)?.cast<dynamic>().toList();
+    return AppLocalizations.t(key, args: args);
+  }
+
+  String get localizedDescription {
+    final key = payload?['i18n_body_key']?.toString();
+    if (key == null || key.isEmpty) return description;
+    final args =
+        (payload?['i18n_body_args'] as List?)?.cast<dynamic>().toList();
+    return AppLocalizations.t(key, args: args);
+  }
 
   Notification copyWith({bool? isRead, bool? pushSent}) => Notification(
     id: id,

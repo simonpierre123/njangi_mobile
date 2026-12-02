@@ -73,6 +73,7 @@ class AppRoutes {
   static const detailedReport = '/community/report/detailed';
   static const cycleRules = '/community/cycle-rules';
   static const loanRequest = '/community/loan-request';
+  static const loanManagement = '/community/loan-management';
 
   static const cycleCompleted = '/community/cycle-completed';
 

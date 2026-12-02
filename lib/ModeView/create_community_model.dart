@@ -116,6 +116,9 @@ class CommunityDraft {
     // Étape 3 — Règles de fonctionnement
     this.allowLoans = false,
     this.maxLoanAmount = '',
+    this.loanInterestThreshold = '',
+    this.loanInterestRateBelow = '0',
+    this.loanInterestRateAtOrAbove = '0',
     this.maxLoanDurationMonths = '',
     this.maxSimultaneousLoans = '',
     this.minLoanSeniorityMonths = '0',
@@ -160,6 +163,9 @@ class CommunityDraft {
 
   final bool allowLoans;
   final String maxLoanAmount;
+  final String loanInterestThreshold;
+  final String loanInterestRateBelow;
+  final String loanInterestRateAtOrAbove;
   final String maxLoanDurationMonths;
   final String maxSimultaneousLoans;
   final String minLoanSeniorityMonths;
@@ -203,6 +209,9 @@ class CommunityDraft {
     String? expectedMemberCount,
     bool? allowLoans,
     String? maxLoanAmount,
+    String? loanInterestThreshold,
+    String? loanInterestRateBelow,
+    String? loanInterestRateAtOrAbove,
     String? maxLoanDurationMonths,
     String? maxSimultaneousLoans,
     String? minLoanSeniorityMonths,
@@ -245,6 +254,12 @@ class CommunityDraft {
       expectedMemberCount: expectedMemberCount ?? this.expectedMemberCount,
       allowLoans: allowLoans ?? this.allowLoans,
       maxLoanAmount: maxLoanAmount ?? this.maxLoanAmount,
+      loanInterestThreshold:
+          loanInterestThreshold ?? this.loanInterestThreshold,
+      loanInterestRateBelow:
+          loanInterestRateBelow ?? this.loanInterestRateBelow,
+      loanInterestRateAtOrAbove:
+          loanInterestRateAtOrAbove ?? this.loanInterestRateAtOrAbove,
       maxLoanDurationMonths:
           maxLoanDurationMonths ?? this.maxLoanDurationMonths,
       maxSimultaneousLoans: maxSimultaneousLoans ?? this.maxSimultaneousLoans,

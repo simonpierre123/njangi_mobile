@@ -64,6 +64,7 @@ import '../screens/community/tresorerie/loan_request_page.dart';
 import '../screens/community/tresorerie/tontine_history_page.dart';
 import '../screens/community/tresorerie/tontine_management_page.dart';
 import '../screens/community/tresorerie/savings_management_page.dart';
+import '../screens/community/tresorerie/cycle_loan_management_page.dart';
 import '../screens/home/home_shell.dart';
 import '../screens/home/invitation_detail_page.dart';
 import '../screens/kyc/kyc_capture_page.dart';
@@ -855,10 +856,7 @@ class AppRouter {
                 return;
               }
               if (action == 'loans') {
-                _push(
-                  AppRoutes.comingSoon,
-                  arguments: AppLocalizations.t('manage_loans'),
-                );
+                _push(AppRoutes.loanManagement, arguments: community);
                 return;
               }
               if (action == 'emergency_fund') {
@@ -925,12 +923,16 @@ class AppRouter {
             currentBeneficiary: CommunityBeneficiaryMockDatasource.current,
             beneficiaryStats: CommunityBeneficiaryMockDatasource.stats,
             payoutHistory: CommunityBeneficiaryMockDatasource.payoutHistory,
-            onDisburse: () => _showDisburseFundsSheet(community),
-            onSeeAllPayoutHistory:
+            onDisburse:
                 () => _push(
-                  AppRoutes.comingSoon,
-                  arguments: 'Historique des versements',
+                  AppRoutes.cycleContribution,
+                  arguments: CycleContributionRouteArgs(
+                    community: community,
+                    initialContributionType: 'TONTINE',
+                  ),
                 ),
+            onSeeAllPayoutHistory:
+                () => _push(AppRoutes.tontineHistory, arguments: community),
             // Membres
             adminSummary: adminSummary,
             memberSummary: memberSummary,
@@ -1566,6 +1568,11 @@ class AppRouter {
         final community = settings.arguments as CommunityModel?;
         if (community == null) return page(const _MissingCommunityRedirect());
         return page(LoanRequestPage(community: community));
+
+      case AppRoutes.loanManagement:
+        final community = settings.arguments as CommunityModel?;
+        if (community == null) return page(const _MissingCommunityRedirect());
+        return page(CycleLoanManagementPage(community: community));
 
       default:
         return page(

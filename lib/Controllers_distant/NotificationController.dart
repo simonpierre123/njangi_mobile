@@ -495,6 +495,15 @@ class NotificationController {
         'screen': isCycle ? 'CYCLE_MEMBERS' : 'GROUP_MEMBERS',
         'groupe_id': groupId,
         if (isCycle) 'cycle_id': cycleId,
+        'i18n_title_key':
+            isCycle
+                ? 'notification_member_joined_cycle_title'
+                : 'notification_member_joined_group_title',
+        'i18n_body_key':
+            isCycle
+                ? 'notification_member_joined_cycle_body'
+                : 'notification_member_joined_group_body',
+        'i18n_body_args': [joiningUserName, groupName],
       },
     );
   }

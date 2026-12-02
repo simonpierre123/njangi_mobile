@@ -23,6 +23,7 @@ class ApiService {
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           final token = await StorageManager.getToken();
+          options.headers['Accept-Language'] = AppLocalizations.locale.value;
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           }

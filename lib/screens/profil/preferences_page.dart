@@ -5,6 +5,8 @@ import '../../common/basewidget/simple_app_bar.dart';
 import '../../localization/app_localizations.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/app_dimensions.dart';
+import '../../utils/currency_manager.dart';
+import '../../datasource/api_service.dart';
 import 'widgets/preference_row.dart';
 
 /// Écran "Préférences" — Langue (branchée en direct sur
@@ -79,8 +81,20 @@ class PreferencesPage extends StatelessWidget {
                               ),
                             ),
                           ],
-                          onChanged: (code) {
-                            if (code != null) AppLocalizations.setLocale(code);
+                          onChanged: (code) async {
+                            if (code != null) {
+                              AppLocalizations.setLocale(code);
+                              try {
+                                await ApiService.dio.patch(
+                                  'user/langue',
+                                  data: {'langue': code},
+                                );
+                              } catch (error) {
+                                debugPrint(
+                                  '[PREFERENCE] Impossible de synchroniser la langue: $error',
+                                );
+                              }
+                            }
                           },
                         ),
                       ),
@@ -92,9 +106,55 @@ class PreferencesPage extends StatelessWidget {
                 onTap: onOpenAppearance,
               ),
               SizedBox(height: AppDimensions.spaceSm.h),
-              PreferenceRow(
-                item: PreferencesMockDatasource.currency,
-                onTap: onOpenCurrency,
+              ValueListenableBuilder<String>(
+                valueListenable: CurrencyManager.currency,
+                builder:
+                    (context, currencyCode, _) => PreferenceRow(
+                      item: PreferenceItem(
+                        icon: PreferencesMockDatasource.currency.icon,
+                        iconBg: PreferencesMockDatasource.currency.iconBg,
+                        iconColor: PreferencesMockDatasource.currency.iconColor,
+                        titleKey: PreferencesMockDatasource.currency.titleKey,
+                        subtitleKey:
+                            PreferencesMockDatasource.currency.subtitleKey,
+                        valueLabel:
+                            currencyCode == 'XAF' ? 'FCFA (XAF)' : currencyCode,
+                      ),
+                      onTap: () async {
+                        await showModalBottomSheet<void>(
+                          context: context,
+                          showDragHandle: true,
+                          builder:
+                              (sheetContext) => SafeArea(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    for (final code in const ['XAF'])
+                                      ListTile(
+                                        leading: const Icon(
+                                          Icons.payments_outlined,
+                                        ),
+                                        title: Text(
+                                          code == 'XAF' ? 'FCFA (XAF)' : code,
+                                        ),
+                                        trailing:
+                                            CurrencyManager.currency.value ==
+                                                    code
+                                                ? const Icon(Icons.check_circle)
+                                                : null,
+                                        onTap: () async {
+                                          await CurrencyManager.save(code);
+                                          if (sheetContext.mounted) {
+                                            Navigator.of(sheetContext).pop();
+                                          }
+                                        },
+                                      ),
+                                  ],
+                                ),
+                              ),
+                        );
+                      },
+                    ),
               ),
               SizedBox(height: AppDimensions.spaceSm.h),
               PreferenceRow(

@@ -119,7 +119,7 @@ class NotificationFeedCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          item.title,
+                          item.localizedTitle,
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 14,
@@ -131,7 +131,7 @@ class NotificationFeedCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          item.description,
+                          item.localizedDescription,
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.textSecondary,

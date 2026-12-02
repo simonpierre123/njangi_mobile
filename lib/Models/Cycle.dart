@@ -13,6 +13,9 @@ class Cycle {
     this.contributionAmount,
     this.currency = 'XAF',
     this.maxLoanAmount,
+    this.loanInterestThreshold,
+    this.loanInterestRateBelow = 0,
+    this.loanInterestRateAtOrAbove = 0,
     this.maxLoanDuration,
     this.maxSimultaneousLoans,
     this.minLoanSeniorityMonths = 0,
@@ -59,6 +62,9 @@ class Cycle {
   final int? contributionAmount;
   final String? currency;
   final int? maxLoanAmount;
+  final int? loanInterestThreshold;
+  final double loanInterestRateBelow;
+  final double loanInterestRateAtOrAbove;
   final int? maxLoanDuration;
   final int? maxSimultaneousLoans;
   final int minLoanSeniorityMonths;
@@ -108,6 +114,11 @@ class Cycle {
       contributionAmount: _toInt(json['montant_cotisation']),
       currency: json['devise']?.toString() ?? 'XAF',
       maxLoanAmount: _toInt(json['montant_max_pret']),
+      loanInterestThreshold: _toInt(json['seuil_interet_pret']),
+      loanInterestRateBelow: _toDouble(json['taux_interet_pret_inferieur']),
+      loanInterestRateAtOrAbove: _toDouble(
+        json['taux_interet_pret_superieur'],
+      ),
       maxLoanDuration: _toInt(json['duree_max_pret']),
       maxSimultaneousLoans: _toInt(json['nombre_max_pret_simultane']),
       minLoanSeniorityMonths:
@@ -159,6 +170,9 @@ class Cycle {
     'montant_cotisation': contributionAmount,
     'devise': currency,
     'montant_max_pret': maxLoanAmount,
+    'seuil_interet_pret': loanInterestThreshold,
+    'taux_interet_pret_inferieur': loanInterestRateBelow,
+    'taux_interet_pret_superieur': loanInterestRateAtOrAbove,
     'duree_max_pret': maxLoanDuration,
     'nombre_max_pret_simultane': maxSimultaneousLoans,
     'anciennete_min_pret_mois': minLoanSeniorityMonths,
@@ -197,6 +211,9 @@ class Cycle {
     'tontine_prochain_visible': tontineNextVisible,
   };
 }
+
+double _toDouble(dynamic value) =>
+    value is num ? value.toDouble() : double.tryParse(value?.toString() ?? '') ?? 0;
 
 int? _toInt(dynamic value) =>
     value is int ? value : int.tryParse(value?.toString() ?? '');

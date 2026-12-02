@@ -4,12 +4,14 @@ class CurrentBeneficiary {
     required this.subtitle,
     required this.statusLabel,
     required this.amount,
+    this.photoUrl,
   });
 
   final String name;
   final String subtitle; // "Cycle 8 en cours"
   final String statusLabel; // "En attente"
   final String amount;
+  final String? photoUrl;
 }
 
 class BeneficiaryStats {
@@ -110,9 +112,11 @@ class PayoutHistoryEntry {
     required this.name,
     required this.cycleLabel,
     required this.amount,
+    required this.status,
   });
 
   final String name;
   final String cycleLabel;
   final String amount;
+  final String status;
 }

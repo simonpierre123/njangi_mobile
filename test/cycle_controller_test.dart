@@ -31,6 +31,9 @@ void main() {
         expectedMemberCount: '12',
         allowLoans: true,
         maxLoanAmount: '500 000',
+        loanInterestThreshold: '250 000',
+        loanInterestRateBelow: '5',
+        loanInterestRateAtOrAbove: '10',
         maxLoanDurationMonths: '3',
         maxSimultaneousLoans: '2',
         maxAdminCount: 2,
@@ -46,7 +49,7 @@ void main() {
       ),
     );
 
-    expect(result['success'], isTrue);
+    expect(result['success'], isTrue, reason: result['message']?.toString());
     expect(adapter.request!.method, 'POST');
     expect(adapter.request!.uri.path, '/api/groupes/group-uuid/cycles');
     expect(adapter.request!.data, {
@@ -57,8 +60,12 @@ void main() {
       'montant_cotisation': 50000,
       'devise': 'XAF',
       'montant_max_pret': 500000,
+      'seuil_interet_pret': 250000,
+      'taux_interet_pret_inferieur': 5.0,
+      'taux_interet_pret_superieur': 10.0,
       'duree_max_pret': 3,
       'nombre_max_pret_simultane': 2,
+      'anciennete_min_pret_mois': 0,
       'frequence_cycle': 'MENSUEL',
       'jour_echeance': AppLocalizations.t('due_day_sunday'),
       'heure_reunion': '18:00',
@@ -71,6 +78,9 @@ void main() {
       'module_pret_actif': '1',
       'validation_pret_colectif': '1',
       'appliquer_penalites': '0',
+      'montant_penalite_retard': 0,
+      'montant_penalite_indiscipline': 0,
+      'mode_penalite_indiscipline': 'POINTAGE_ADMIN',
       'epargne_active': true,
       'epargne_mode': 'LIBRE',
       'epargne_montant_fixe': null,
@@ -106,6 +116,33 @@ void main() {
     expect(adapter.request!.data['module_pret_actif'], '0');
     expect(adapter.request!.data['montant_max_pret'], isNull);
   });
+
+  test(
+    'active loan rules require a valid interest threshold and rates',
+    () async {
+      AppLocalizations.locale.value = 'fr';
+      await AppLocalizations.load();
+      final adapter = _CycleApiAdapter();
+      ApiService.dio.httpClientAdapter = adapter;
+
+      final result = await CycleController.createForGroup(
+        groupId: 'group-uuid',
+        draft: CommunityDraft(
+          allowLoans: true,
+          loanInterestThreshold: '',
+          loanInterestRateBelow: '5',
+          loanInterestRateAtOrAbove: '10',
+        ),
+      );
+
+      expect(result['success'], isFalse);
+      expect(
+        result['message'],
+        AppLocalizations.t('loan_interest_rules_invalid'),
+      );
+      expect(adapter.request, isNull);
+    },
+  );
 
   test(
     'rejects inconsistent calendars and incomplete custom schedules',

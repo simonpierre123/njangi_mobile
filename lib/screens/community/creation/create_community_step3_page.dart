@@ -39,6 +39,12 @@ class _CreateCommunityStep3PageState extends State<CreateCommunityStep3Page> {
                 ? '6'
                 : widget.draft.maxLoanDurationMonths,
       );
+  late final TextEditingController _loanInterestThresholdController =
+      TextEditingController(text: widget.draft.loanInterestThreshold);
+  late final TextEditingController _loanInterestRateBelowController =
+      TextEditingController(text: widget.draft.loanInterestRateBelow);
+  late final TextEditingController _loanInterestRateAtOrAboveController =
+      TextEditingController(text: widget.draft.loanInterestRateAtOrAbove);
   late final TextEditingController _maxSimultaneousController =
       TextEditingController(
         text:
@@ -81,6 +87,9 @@ class _CreateCommunityStep3PageState extends State<CreateCommunityStep3Page> {
   void dispose() {
     _maxAmountController.dispose();
     _maxDurationController.dispose();
+    _loanInterestThresholdController.dispose();
+    _loanInterestRateBelowController.dispose();
+    _loanInterestRateAtOrAboveController.dispose();
     _maxSimultaneousController.dispose();
     _minSeniorityController.dispose();
     _savingsMinController.dispose();
@@ -104,10 +113,38 @@ class _CreateCommunityStep3PageState extends State<CreateCommunityStep3Page> {
       );
       return;
     }
+    final interestThreshold = int.tryParse(
+      _loanInterestThresholdController.text.trim(),
+    );
+    final interestRateBelow = double.tryParse(
+      _loanInterestRateBelowController.text.trim(),
+    );
+    final interestRateAtOrAbove = double.tryParse(
+      _loanInterestRateAtOrAboveController.text.trim(),
+    );
+    if (_allowLoans &&
+        (interestThreshold == null ||
+            interestThreshold < 1 ||
+            interestRateBelow == null ||
+            interestRateBelow < 0 ||
+            interestRateBelow > 100 ||
+            interestRateAtOrAbove == null ||
+            interestRateAtOrAbove < 0 ||
+            interestRateAtOrAbove > 100)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.t('loan_interest_rules_invalid')),
+        ),
+      );
+      return;
+    }
 
     final updatedDraft = widget.draft.copyWith(
       allowLoans: _allowLoans,
       maxLoanAmount: _maxAmountController.text,
+      loanInterestThreshold: _loanInterestThresholdController.text,
+      loanInterestRateBelow: _loanInterestRateBelowController.text,
+      loanInterestRateAtOrAbove: _loanInterestRateAtOrAboveController.text,
       maxLoanDurationMonths: _maxDurationController.text,
       maxSimultaneousLoans: _maxSimultaneousController.text,
       minLoanSeniorityMonths: _minSeniorityController.text,
@@ -235,6 +272,40 @@ class _CreateCommunityStep3PageState extends State<CreateCommunityStep3Page> {
                               controller: _maxAmountController,
                               keyboardType: TextInputType.number,
                               suffixText: 'FCFA',
+                            ),
+                            SizedBox(height: AppDimensions.spaceMd.h),
+                            AppTextField(
+                              label: AppLocalizations.t(
+                                'loan_interest_threshold_label',
+                              ).toUpperCase(),
+                              hint: '500000',
+                              controller: _loanInterestThresholdController,
+                              keyboardType: TextInputType.number,
+                              suffixText: 'FCFA',
+                            ),
+                            SizedBox(height: AppDimensions.spaceMd.h),
+                            AppTextField(
+                              label: AppLocalizations.t(
+                                'loan_interest_rate_below_label',
+                              ).toUpperCase(),
+                              hint: '5',
+                              controller: _loanInterestRateBelowController,
+                              keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true,
+                              ),
+                              suffixText: '%',
+                            ),
+                            SizedBox(height: AppDimensions.spaceMd.h),
+                            AppTextField(
+                              label: AppLocalizations.t(
+                                'loan_interest_rate_at_or_above_label',
+                              ).toUpperCase(),
+                              hint: '10',
+                              controller: _loanInterestRateAtOrAboveController,
+                              keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true,
+                              ),
+                              suffixText: '%',
                             ),
                             SizedBox(height: AppDimensions.spaceMd.h),
                             AppTextField(

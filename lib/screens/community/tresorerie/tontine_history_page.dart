@@ -523,16 +523,11 @@ class _TontineHistoryPageState extends State<TontineHistoryPage> {
   @override
   Widget build(BuildContext context) {
     final tours =
-        _maps(_overview?['tours'])
-            .where(
-              (tour) =>
-                  tour['date_cloture'] != null || tour['statut'] == 'PAYE',
-            )
-            .toList()
-          ..sort(
-            (a, b) => (int.tryParse(b['ordre']?.toString() ?? '') ?? 0)
-                .compareTo(int.tryParse(a['ordre']?.toString() ?? '') ?? 0),
-          );
+        _maps(_overview?['tours']).toList()..sort(
+          (a, b) => (int.tryParse(b['ordre']?.toString() ?? '') ?? 0).compareTo(
+            int.tryParse(a['ordre']?.toString() ?? '') ?? 0,
+          ),
+        );
     final currency = _overview?['devise']?.toString() ?? 'XAF';
 
     return Scaffold(

@@ -149,6 +149,21 @@ class CycleController {
       if (minimumSeniority == null || minimumSeniority < 0) {
         return AppLocalizations.t('min_loan_seniority_invalid');
       }
+      final threshold = _parseAmount(draft.loanInterestThreshold);
+      final rateBelow = double.tryParse(draft.loanInterestRateBelow.trim());
+      final rateAtOrAbove = double.tryParse(
+        draft.loanInterestRateAtOrAbove.trim(),
+      );
+      if (threshold == null ||
+          threshold < 1 ||
+          rateBelow == null ||
+          rateBelow < 0 ||
+          rateBelow > 100 ||
+          rateAtOrAbove == null ||
+          rateAtOrAbove < 0 ||
+          rateAtOrAbove > 100) {
+        return AppLocalizations.t('loan_interest_rules_invalid');
+      }
     }
     if (draft.tontineActive) {
       final contributionAmount = _parseAmount(draft.contributionAmount);
@@ -191,9 +206,7 @@ class CycleController {
     }
     if (draft.penaltiesEnabled) {
       final latePenalty = _parseAmount(draft.latePenaltyAmount);
-      final indisciplinePenalty = _parseAmount(
-        draft.indisciplinePenaltyAmount,
-      );
+      final indisciplinePenalty = _parseAmount(draft.indisciplinePenaltyAmount);
       if (latePenalty == null ||
           latePenalty <= 0 ||
           indisciplinePenalty == null ||
@@ -221,6 +234,16 @@ class CycleController {
       currency: 'XAF',
       maxLoanAmount:
           draft.allowLoans ? _parseAmount(draft.maxLoanAmount) : null,
+      loanInterestThreshold:
+          draft.allowLoans ? _parseAmount(draft.loanInterestThreshold) : null,
+      loanInterestRateBelow:
+          draft.allowLoans
+              ? double.parse(draft.loanInterestRateBelow.trim())
+              : 0,
+      loanInterestRateAtOrAbove:
+          draft.allowLoans
+              ? double.parse(draft.loanInterestRateAtOrAbove.trim())
+              : 0,
       maxLoanDuration:
           draft.allowLoans
               ? int.tryParse(draft.maxLoanDurationMonths.trim())
@@ -230,9 +253,7 @@ class CycleController {
               ? int.tryParse(draft.maxSimultaneousLoans.trim())
               : null,
       minLoanSeniorityMonths:
-          draft.allowLoans
-              ? int.parse(draft.minLoanSeniorityMonths.trim())
-              : 0,
+          draft.allowLoans ? int.parse(draft.minLoanSeniorityMonths.trim()) : 0,
       frequency: frequency == null ? null : _apiFrequency(frequency),
       dueDay:
           usesWeekdaySchedule
@@ -257,9 +278,7 @@ class CycleController {
       collectiveLoanValidation: draft.collectiveValidation ? '1' : '0',
       penaltiesEnabled: draft.penaltiesEnabled ? '1' : '0',
       latePenaltyAmount:
-          draft.penaltiesEnabled
-              ? _parseAmount(draft.latePenaltyAmount)
-              : null,
+          draft.penaltiesEnabled ? _parseAmount(draft.latePenaltyAmount) : null,
       indisciplinePenaltyAmount:
           draft.penaltiesEnabled
               ? _parseAmount(draft.indisciplinePenaltyAmount)

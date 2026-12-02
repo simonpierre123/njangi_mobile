@@ -9,6 +9,7 @@ import 'routes/app_router.dart';
 import 'routes/app_routes.dart';
 import 'routes/app_route_observer.dart';
 import 'utils/app_theme.dart';
+import 'utils/currency_manager.dart';
 import 'utils/management/locale_manager.dart';
 import 'utils/management/storage_manager.dart';
 
@@ -89,6 +90,7 @@ Future<void> main() async {
   final savedLocale = await LocaleManager.getSavedLocale();
   AppLocalizations.setLocale(savedLocale.languageCode);
   await AppLocalizations.load();
+  await CurrencyManager.load();
 
   final token = await StorageManager.getToken();
   final user = await StorageManager.getUser();

@@ -9,6 +9,7 @@ import '../../Controllers_distant/CycleDashboardPrioritiesController.dart';
 import '../../Controllers_distant/CycleLoanDashboardController.dart';
 import '../../Controllers_distant/CycleMemberComplianceController.dart';
 import '../../Controllers_distant/CycleTontineContributionController.dart';
+import '../../Controllers_distant/CycleTontineManagementController.dart';
 import '../../Controllers_distant/CycleTontineTourController.dart';
 import '../../Models/Cycle.dart';
 import '../../ModeView/beneficiary_model.dart';
@@ -28,6 +29,7 @@ import '../../common/basewidget/app_bottom_nav_bar.dart';
 import '../../localization/app_localizations.dart';
 import '../../routes/app_route_observer.dart';
 import '../../utils/app_colors.dart';
+import '../../utils/currency_manager.dart';
 import '../../utils/app_dimensions.dart';
 import '../../utils/app_constants.dart';
 import '../../utils/management/storage_manager.dart';
@@ -198,6 +200,7 @@ class _CommunityShellState extends State<CommunityShell> with RouteAware {
   bool _isLoadingPassageOrder = true;
   String? _passageOrderError;
   double? _tontineProgressPercent;
+  Map<String, dynamic>? _tontineOverview;
   int _passageOrderLoadGeneration = 0;
   List<CycleHistoryItem> _treasuryCycleHistory = const [];
   ContributionReceipt? _latestTontineReceipt;
@@ -1490,10 +1493,16 @@ class _CommunityShellState extends State<CommunityShell> with RouteAware {
     final results = await Future.wait([
       CycleTontineTourController.getProgressForCycle(cycleId),
       CycleTontineTourController.getForCycle(cycleId),
+      CycleTontineManagementController.load(cycleId),
     ]);
     if (!mounted || generation != _passageOrderLoadGeneration) return;
-    final progressResult = results[0] as Map<String, dynamic>;
-    final result = results[1] as Map<String, dynamic>;
+    final progressResult = results[0];
+    final result = results[1];
+    final managementResult = results[2];
+    final managementData =
+        managementResult['success'] == true && managementResult['data'] is Map
+            ? Map<String, dynamic>.from(managementResult['data'] as Map)
+            : null;
     if (result['success'] != true ||
         result['entries'] is! List<PassageOrderEntry>) {
       setState(() {
@@ -1523,6 +1532,7 @@ class _CommunityShellState extends State<CommunityShell> with RouteAware {
             : entries.where((entry) => entry.isPaid).length / entries.length;
     setState(() {
       _passageOrder = entries;
+      _tontineOverview = managementData;
       _tontineProgressPercent = progressPercent;
       _isLoadingPassageOrder = false;
       _passageOrderError = null;
@@ -1835,6 +1845,140 @@ class _CommunityShellState extends State<CommunityShell> with RouteAware {
     return _passageOrder.where((entry) => !entry.isPaid).length;
   }
 
+  String _preferredCurrency() =>
+      CurrencyManager.displayLabel(_tontineOverview?['devise']?.toString());
+
+  int _tontineOverviewInt(String key) =>
+      int.tryParse(_tontineOverview?[key]?.toString() ?? '') ?? 0;
+
+  int _amountToCollect() =>
+      _tontineOverviewInt('montant_a_cautiser') > 0
+          ? _tontineOverviewInt('montant_a_cautiser')
+          : (_tontineOverviewInt('montant_cotisation') * _passageOrder.length);
+
+  int _validatedCurrentTourAmount() {
+    final tour = _tontineOverview?['tour_courant'];
+    if (tour is! Map) return 0;
+    final contributions = tour['cotisations'];
+    if (contributions is! List) return 0;
+    return contributions.fold<int>(0, (total, operation) {
+      if (operation is! Map || operation['statut'] != 'VALIDE') return total;
+      return total +
+          (int.tryParse(operation['montant']?.toString() ?? '') ?? 0);
+    });
+  }
+
+  CurrentBeneficiary get _dynamicCurrentBeneficiary {
+    PassageOrderEntry? current;
+    for (final entry in _passageOrder) {
+      if (entry.isCurrent) {
+        current = entry;
+        break;
+      }
+    }
+    if (current == null) {
+      for (final entry in _passageOrder.reversed) {
+        if (entry.isPaid) {
+          current = entry;
+          break;
+        }
+      }
+    }
+    if (current == null) return widget.currentBeneficiary;
+    final remaining = _passageOrder.where((entry) => !entry.isPaid).length;
+    return CurrentBeneficiary(
+      name: current.name,
+      subtitle:
+          '${AppLocalizations.t('tontine_history_period')} ${current.order}',
+      statusLabel:
+          '$remaining ${AppLocalizations.t('remaining_beneficiaries_label')}',
+      amount:
+          '${NumberFormat.decimalPattern(AppLocalizations.locale.value).format(_amountToCollect())} ${_preferredCurrency()}',
+      photoUrl: current.photoUrl,
+    );
+  }
+
+  BeneficiaryStats get _dynamicBeneficiaryStats {
+    final currency = _preferredCurrency();
+    final potAmount =
+        _tontineOverviewInt('cagnotte_tour_courant') > 0
+            ? _tontineOverviewInt('cagnotte_tour_courant')
+            : _validatedCurrentTourAmount();
+    return BeneficiaryStats(
+      totalMembers: _passageOrder.length,
+      potAmount:
+          '${NumberFormat.decimalPattern(AppLocalizations.locale.value).format(potAmount)} $currency',
+      servedCount: _passageOrder.where((entry) => entry.isPaid).length,
+      remainingCount: _passageOrder.where((entry) => !entry.isPaid).length,
+    );
+  }
+
+  List<PayoutHistoryEntry> get _dynamicPayoutHistory {
+    final tours = _tontineOverview?['tours'];
+    if (tours is! List) return widget.payoutHistory;
+
+    final currency = _preferredCurrency();
+    final rows = <PayoutHistoryEntry>[];
+    final closedTours =
+        tours.whereType<Map>().where((tour) {
+            return tour['statut']?.toString().toUpperCase() == 'PAYE' ||
+                tour['date_cloture'] != null;
+          }).toList()
+          ..sort((left, right) {
+            final leftOrder =
+                int.tryParse(left['ordre']?.toString() ?? '') ?? 0;
+            final rightOrder =
+                int.tryParse(right['ordre']?.toString() ?? '') ?? 0;
+            return rightOrder.compareTo(leftOrder);
+          });
+
+    for (final rawTour in closedTours.take(2)) {
+      final tour = Map<String, dynamic>.from(rawTour);
+      final beneficiary = tour['beneficiaire'];
+      final beneficiaryMap =
+          beneficiary is Map
+              ? Map<String, dynamic>.from(beneficiary)
+              : const <String, dynamic>{};
+      final nameParts = [
+        beneficiaryMap['prenom']?.toString(),
+        beneficiaryMap['nom']?.toString(),
+      ].whereType<String>().where((part) => part.trim().isNotEmpty).join(' ');
+      final name =
+          nameParts.isNotEmpty
+              ? nameParts
+              : beneficiaryMap['utilisateur_nom']?.toString() ?? '—';
+
+      final contributions = tour['cotisations'];
+      var amount = 0;
+      if (contributions is List) {
+        amount = contributions.fold<int>(0, (total, operation) {
+          if (operation is! Map || operation['statut'] != 'VALIDE') {
+            return total;
+          }
+          return total +
+              (int.tryParse(operation['montant']?.toString() ?? '') ?? 0);
+        });
+      }
+
+      final status = tour['statut']?.toString().toUpperCase() ?? '';
+      rows.add(
+        PayoutHistoryEntry(
+          name: name,
+          cycleLabel:
+              '${AppLocalizations.t('tontine_history_period')} ${tour['ordre'] ?? ''}',
+          amount:
+              '${NumberFormat.decimalPattern(AppLocalizations.locale.value).format(amount)} $currency',
+          status: switch (status) {
+            'PAYE' => AppLocalizations.t('tontine_status_paid'),
+            'A_VENIR' => AppLocalizations.t('tontine_status_upcoming'),
+            _ => status.isEmpty ? AppLocalizations.t('unknown_status') : status,
+          },
+        ),
+      );
+    }
+    return rows;
+  }
+
   MemberCycleInfo get _memberCycleForCommunity {
     final progressPercent = _tontineProgressPercent;
     final progressLabel =
@@ -1983,8 +2127,8 @@ class _CommunityShellState extends State<CommunityShell> with RouteAware {
               onOpenDetailedReport: widget.onOpenDetailedReport,
               onSeeAllMembers: () => _goToTab(2),
               onRequestLoan: widget.onRequestLoan,
-              currentBeneficiary: widget.currentBeneficiary,
-              beneficiaryStats: widget.beneficiaryStats,
+              currentBeneficiary: _dynamicCurrentBeneficiary,
+              beneficiaryStats: _dynamicBeneficiaryStats,
               passageOrder: _passageOrder,
               passageOrderLoading: _isLoadingPassageOrder,
               passageOrderError: _passageOrderError,
@@ -1999,7 +2143,7 @@ class _CommunityShellState extends State<CommunityShell> with RouteAware {
                 ]);
               },
               showPassageOrderToMembers: widget.community.tontineNextVisible,
-              payoutHistory: widget.payoutHistory,
+              payoutHistory: _dynamicPayoutHistory,
               onDisburse: widget.onDisburse,
               onSeeAllPayoutHistory: widget.onSeeAllPayoutHistory,
             ),

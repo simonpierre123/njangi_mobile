@@ -1,5 +1,5 @@
-import 'package:contacts_service/contacts_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:njangi/utils/app_constants.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../../../Models/Invitation.dart';
@@ -89,18 +89,20 @@ class _InviteContactsPageState extends State<InviteContactsPage> {
         }
       }
 
-      final contacts = await ContactsService.getContacts(withThumbnails: false);
+      final contacts = await FlutterContacts.getContacts(
+        withProperties: true,
+        withThumbnail: false,
+      );
       if (!mounted) return;
 
       final rows = <PhoneContact>[];
       final seen = <String>{};
 
       for (final contact in contacts) {
-        final candidatePhones = contact.phones ?? const <Item>[];
-        if (candidatePhones.isEmpty) continue;
+        if (contact.phones.isEmpty) continue;
 
-        for (final phone in candidatePhones) {
-          final rawNumber = (phone.value ?? '').trim();
+        for (final phone in contact.phones) {
+          final rawNumber = phone.number.trim();
           if (rawNumber.isEmpty) continue;
 
           final normalized = rawNumber.replaceAll(RegExp(r'\D'), '');
@@ -110,8 +112,8 @@ class _InviteContactsPageState extends State<InviteContactsPage> {
           rows.add(
             PhoneContact(
               name:
-                  (contact.displayName ?? '').trim().isNotEmpty
-                      ? (contact.displayName ?? '').trim()
+                  contact.displayName.trim().isNotEmpty
+                      ? contact.displayName.trim()
                       : 'Contact',
               phone: rawNumber,
             ),

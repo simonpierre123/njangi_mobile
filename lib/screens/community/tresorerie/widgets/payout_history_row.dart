@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../../ModeView/beneficiary_model.dart';
-import '../../../../localization/app_localizations.dart';
 import '../../../../utils/app_colors.dart';
 import '../../../../utils/app_dimensions.dart';
 
 /// Contenu d'une ligne de l'historique des versements — icône de
-/// confirmation, nom, cycle, montant, statut "Effectué".
+/// confirmation, nom, cycle, montant et statut réel du versement.
 ///
 /// Pas de carte propre : plusieurs lignes sont regroupées dans une
 /// seule carte commune par le parent, comme sur la maquette.
@@ -68,7 +67,7 @@ class PayoutHistoryRow extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              AppLocalizations.t('completed_status'),
+              entry.status,
               style: const TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,

@@ -38,9 +38,10 @@ class CurrentBeneficiaryCard extends StatelessWidget {
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  const NetworkAvatar(
+                  NetworkAvatar(
                     radius: 32,
                     seed: 12,
+                    imageUrl: beneficiary.photoUrl,
                     fallbackBg: Colors.white24,
                     fallbackIconColor: AppColors.white,
                   ),
